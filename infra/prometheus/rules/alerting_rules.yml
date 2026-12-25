@@ -1,0 +1,145 @@
+# Prometheus Alerting Rules
+# Single Source of Truth for thresholds: packages/telemetry-contracts/anomaly_rules.yaml
+# ADR-004: Pre-aggregated gauge metrics only; NEVER apply rate()/irate()/increase().
+# ADR-005: Dataset has NO ground-truth incident labels; every alert explicitly marks
+#          ground_truth="none" and uses the term "Ứng viên bất thường thống kê".
+
+groups:
+  - name: telemetry_statistical_anomaly_candidates
+    interval: 1m
+    rules:
+      - alert: Django5xxRatioWarningCandidate
+        expr: >-
+          prod_django_http_5xx_ratio:percent > 0.5
+          and prod_django_http_5xx_ratio:percent <= 2.0
+        for: 2m
+        labels:
+          severity: "warning"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê: Django 5xx Error Ratio vượt ngưỡng cảnh báo (0.5%)"
+          description: >-
+            Tỷ lệ lỗi Django HTTP 5xx (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.2f" $value }}% (trong khoảng >0.5% đến <=2.0%).
+            Lưu ý: Đây là ứng viên bất thường thống kê theo ngưỡng hợp đồng, không có nhãn ground-truth.
+
+      - alert: Django5xxRatioCriticalCandidate
+        expr: prod_django_http_5xx_ratio:percent > 2.0
+        for: 1m
+        labels:
+          severity: "critical"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê mức cao: Django 5xx Error Ratio vượt 2.0%"
+          description: >-
+            Tỷ lệ lỗi Django HTTP 5xx (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.2f" $value }}% (>2.0%).
+            Lưu ý: Đây là ứng viên bất thường thống kê theo ngưỡng hợp đồng, không có nhãn ground-truth.
+
+      - alert: CeleryBacklogWarningCandidate
+        expr: >-
+          prod_celery_queue_depth_tasks > 100000
+          and prod_celery_queue_depth_tasks <= 150000
+        for: 2m
+        labels:
+          severity: "warning"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê: Celery Queue Depth vượt 100.000 tác vụ"
+          description: >-
+            Độ sâu hàng đợi Celery (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.0f" $value }} tác vụ (>100.000 và <=150.000).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - alert: CeleryBacklogCriticalCandidate
+        expr: prod_celery_queue_depth_tasks > 150000
+        for: 1m
+        labels:
+          severity: "critical"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê mức cao: Celery Queue Depth vượt 150.000 tác vụ"
+          description: >-
+            Độ sâu hàng đợi Celery (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.0f" $value }} tác vụ (>150.000).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - alert: WebSocketLatencyWarningCandidate
+        expr: >-
+          prod_websocket_avg_latency_seconds > 0.10
+          and prod_websocket_avg_latency_seconds <= 0.25
+        for: 2m
+        labels:
+          severity: "warning"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê: WebSocket Avg Latency vượt 0.10s"
+          description: >-
+            Độ trễ trung bình WebSocket (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.3f" $value }}s (>0.10s và <=0.25s).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - alert: WebSocketLatencyCriticalCandidate
+        expr: prod_websocket_avg_latency_seconds > 0.25
+        for: 1m
+        labels:
+          severity: "critical"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê mức cao: WebSocket Avg Latency vượt 0.25s"
+          description: >-
+            Độ trễ trung bình WebSocket (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.3f" $value }}s (>0.25s).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - alert: CpuUtilizationWarningCandidate
+        expr: >-
+          prod_cpu_utilization_percent > 50.0
+          and prod_cpu_utilization_percent <= 80.0
+        for: 3m
+        labels:
+          severity: "warning"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê: CPU Utilization vượt 50.0%"
+          description: >-
+            Mức sử dụng CPU tổng hợp (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.2f" $value }}% (>50.0% và <=80.0%).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - alert: CpuUtilizationCriticalCandidate
+        expr: prod_cpu_utilization_percent > 80.0
+        for: 1m
+        labels:
+          severity: "critical"
+          ground_truth: "none"
+          classification: "statistical_anomaly_candidate"
+        annotations:
+          summary: "Ứng viên bất thường thống kê mức cao: CPU Utilization vượt 80.0%"
+          description: >-
+            Mức sử dụng CPU tổng hợp (source_mode={{ $labels.source_mode }}) đạt
+            {{ printf "%.2f" $value }}% (>80.0%).
+            Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+  - name: telemetry_data_quality_guards
+    interval: 1m
+    rules:
+      - alert: Django5xxMissingDataGap
+        expr: prod_telemetry_missing_flag{source_column="django_5xx_rate"} == 1
+        for: 5m
+        labels:
+          severity: "warning"
+          ground_truth: "none"
+          classification: "data_quality_gap"
+        annotations:
+          summary: "Khoảng trống dữ liệu Django 5xx kéo dài liên tục >= 5 phút (không fillna(0))"
+          description: >-
+            Chuỗi django_5xx_rate (source_mode={{ $labels.source_mode }}) thiếu dữ liệu gốc
+            (NaN được bảo toàn làm No Data theo ADR-003) từ 5 phút liên tiếp trở lên.

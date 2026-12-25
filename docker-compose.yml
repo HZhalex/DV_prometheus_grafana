@@ -12,6 +12,8 @@ services:
       - "--storage.tsdb.path=/prometheus"
       # CRITICAL (ADR-002): Dataset timestamps are from May-Jun 2026 (> 15d default).
       - "--storage.tsdb.retention.time=2y"
+      # CRITICAL (ADR-003): Prevent 5m default lookback from forward-filling across 60s NaN gaps.
+      - "--query.lookback-delta=55s"
       - "--web.enable-lifecycle"
       - "--web.enable-admin-api"
     volumes:

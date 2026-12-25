@@ -163,6 +163,36 @@ derived_metrics:
     grafana_unit: "Bps"
     help: "Combined network RX + TX throughput in bytes per second via PromQL recording rule"
 
+  - prometheus_name: "prod_cpu_utilization_avg_1h:percent"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "percent"
+    help: "1-hour rolling average CPU utilization percentage via PromQL avg_over_time"
+
+  - prometheus_name: "prod_memory_utilization_avg_1h:percent"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "percent"
+    help: "1-hour rolling average memory utilization percentage via PromQL avg_over_time"
+
+  - prometheus_name: "prod_celery_queue_depth_max_1h:tasks"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "short"
+    help: "1-hour rolling peak Celery task queue depth via PromQL max_over_time"
+
+  - prometheus_name: "prod_websocket_avg_latency_p95_1h:seconds"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "s"
+    help: "1-hour rolling 95th-percentile WebSocket average latency via PromQL quantile_over_time"
+
+  - prometheus_name: "prod_django_5xx_missing_ratio_1h:percent"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "percent"
+    help: "1-hour rolling percentage of missing django_5xx_rate minutes via PromQL avg_over_time"
+
   - prometheus_name: "prod_telemetry_missing_flag"
     prometheus_type: "gauge"
     source_layer: "gold_openmetrics_export"

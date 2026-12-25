@@ -1,0 +1,329 @@
+# Prometheus PromQL Unit Tests executed via `promtool test rules`
+# Verifies Recording Rules (ADR-002/003/004) and Alerting Rules (ADR-005).
+
+rule_files:
+  - recording_rules.yml
+  - alerting_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # ---------------------------------------------------------------------------
+  # Test 1: Derived ratios, zero-denominator guard, missingness preservation,
+  #         and strict source_mode isolation (historical_backfill vs live_replay)
+  # ---------------------------------------------------------------------------
+  - name: recording_rules_ratio_network_and_isolation
+    interval: 1m
+    input_series:
+      # t=0m: 1.0/50.0 -> 2.0%
+      # t=1m: 0.5/0.0 -> guarded (no sample emitted)
+      # t=2m..7m: 6 consecutive missing minutes (> 5m default lookback delta) -> omitted (ADR-003)
+      # t=8m: genuine 0.0/80.0 -> 0.0%
+      - series: 'prod_django_http_5xx_responses_per_second{tier="app",subsystem="django",signal="error",source_mode="historical_backfill"}'
+        values: "1.0 0.5 _ _ _ _ _ _ 0.0"
+      - series: 'prod_django_requests_per_second{tier="app",subsystem="django",signal="rate",source_mode="historical_backfill"}'
+        values: "50.0 0.0 100.0 100.0 100.0 100.0 100.0 100.0 80.0"
+
+      # Separate live_replay series must never mix with historical_backfill
+      - series: 'prod_django_http_5xx_responses_per_second{tier="app",subsystem="django",signal="error",source_mode="live_replay"}'
+        values: "0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25"
+      - series: 'prod_django_requests_per_second{tier="app",subsystem="django",signal="rate",source_mode="live_replay"}'
+        values: "25.0 25.0 25.0 25.0 25.0 25.0 25.0 25.0 25.0"
+
+      # Network RX + TX total throughput
+      - series: 'prod_network_receive_bytes_per_second{tier="infra",subsystem="network",signal="throughput",source_mode="historical_backfill"}'
+        values: "1000 2000 3000 4000"
+      - series: 'prod_network_transmit_bytes_per_second{tier="infra",subsystem="network",signal="throughput",source_mode="historical_backfill"}'
+        values: "2500 3500 4500 5500"
+
+    promql_expr_test:
+      - expr: prod_django_http_5xx_ratio:percent
+        eval_time: 0m
+        exp_samples:
+          - labels: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="historical_backfill"}'
+            value: 2
+          - labels: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="live_replay"}'
+            value: 1
+
+      # At t=1m, historical_backfill has rps=0 so it MUST NOT emit Inf/NaN; only live_replay remains
+      - expr: prod_django_http_5xx_ratio:percent
+        eval_time: 1m
+        exp_samples:
+          - labels: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="live_replay"}'
+            value: 1
+
+      # At t=7m (6m into gap > 5m lookback), historical_backfill MUST NOT emit 0 (ADR-003)
+      - expr: prod_django_http_5xx_ratio:percent
+        eval_time: 7m
+        exp_samples:
+          - labels: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="live_replay"}'
+            value: 1
+
+      # At t=8m, historical_backfill has genuine 0.0 errors / 80.0 rps = 0%
+      - expr: prod_django_http_5xx_ratio:percent{source_mode="historical_backfill"}
+        eval_time: 8m
+        exp_samples:
+          - labels: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="historical_backfill"}'
+            value: 0
+
+      - expr: prod_network_total:bytes_per_second{source_mode="historical_backfill"}
+        eval_time: 2m
+        exp_samples:
+          - labels: 'prod_network_total:bytes_per_second{tier="infra",subsystem="network",signal="throughput",source_mode="historical_backfill"}'
+            value: 7500
+
+  # ---------------------------------------------------------------------------
+  # Test 2: Rolling 1h aggregations (gauge *_over_time, zero rate() calls)
+  # ---------------------------------------------------------------------------
+  - name: recording_rules_rolling_1h_aggregations
+    interval: 1m
+    input_series:
+      - series: 'prod_cpu_utilization_percent{tier="infra",subsystem="compute",signal="utilization",source_mode="historical_backfill"}'
+        values: "20 40 60"
+      - series: 'prod_memory_utilization_percent{tier="infra",subsystem="compute",signal="utilization",source_mode="historical_backfill"}'
+        values: "50 60 70"
+      - series: 'prod_celery_queue_depth_tasks{tier="worker",subsystem="celery",signal="saturation",source_mode="historical_backfill"}'
+        values: "100 5000 12000"
+      - series: 'prod_websocket_avg_latency_seconds{tier="app",subsystem="websocket",signal="duration",source_mode="historical_backfill"}'
+        values: "0.02 0.04 0.06 0.08 0.10"
+      - series: 'prod_telemetry_missing_flag{tier="app",subsystem="django",signal="error",source_column="django_5xx_rate",source_mode="historical_backfill"}'
+        values: "1 0 1 0"
+
+    promql_expr_test:
+      - expr: prod_cpu_utilization_avg_1h:percent
+        eval_time: 2m
+        exp_samples:
+          - labels: 'prod_cpu_utilization_avg_1h:percent{tier="infra",subsystem="compute",signal="utilization",source_mode="historical_backfill"}'
+            value: 40
+
+      - expr: prod_memory_utilization_avg_1h:percent
+        eval_time: 2m
+        exp_samples:
+          - labels: 'prod_memory_utilization_avg_1h:percent{tier="infra",subsystem="compute",signal="utilization",source_mode="historical_backfill"}'
+            value: 60
+
+      - expr: prod_celery_queue_depth_max_1h:tasks
+        eval_time: 2m
+        exp_samples:
+          - labels: 'prod_celery_queue_depth_max_1h:tasks{tier="worker",subsystem="celery",signal="saturation",source_mode="historical_backfill"}'
+            value: 12000
+
+      - expr: prod_websocket_avg_latency_p95_1h:seconds
+        eval_time: 4m
+        exp_samples:
+          - labels: 'prod_websocket_avg_latency_p95_1h:seconds{tier="app",subsystem="websocket",signal="duration",source_mode="historical_backfill"}'
+            value: 0.096
+
+      - expr: prod_django_5xx_missing_ratio_1h:percent
+        eval_time: 3m
+        exp_samples:
+          - labels: 'prod_django_5xx_missing_ratio_1h:percent{tier="app",subsystem="django",signal="error",source_column="django_5xx_rate",source_mode="historical_backfill"}'
+            value: 50
+
+  # ---------------------------------------------------------------------------
+  # Test 3: Statistical anomaly candidate alerting rules & for-duration guards
+  # ---------------------------------------------------------------------------
+  - name: alerting_rules_warning_and_critical_thresholds
+    interval: 1m
+    input_series:
+      # Django 5xx ratio (isolated unit test of alerting_rules.yml; ratio computation is tested in Test 1):
+      # t=0..2m -> 1.0% (Warning after 2m), t=3..5m -> 3.0% (Critical after 1m)
+      - series: 'prod_django_http_5xx_ratio:percent{tier="app",subsystem="django",signal="error_ratio",source_mode="historical_backfill"}'
+        values: "1.0 1.0 1.0 3.0 3.0 3.0"
+
+      # Celery backlog: t=0..2m -> 120000 (Warning after 2m), t=3..4m -> 180000 (Critical after 1m)
+      - series: 'prod_celery_queue_depth_tasks{tier="worker",subsystem="celery",signal="saturation",source_mode="historical_backfill"}'
+        values: "120000 120000 120000 180000 180000"
+
+      # WebSocket latency: t=0..2m -> 0.15s (Warning after 2m), t=3..4m -> 0.30s (Critical after 1m)
+      - series: 'prod_websocket_avg_latency_seconds{tier="app",subsystem="websocket",signal="duration",source_mode="historical_backfill"}'
+        values: "0.15 0.15 0.15 0.30 0.30"
+
+      # CPU utilization: t=0..3m -> 60% (Warning after 3m), t=4..5m -> 88% (Critical after 1m)
+      - series: 'prod_cpu_utilization_percent{tier="infra",subsystem="compute",signal="utilization",source_mode="historical_backfill"}'
+        values: "60 60 60 60 88 88"
+
+      # Missing 5xx data gap: 6 consecutive minutes of flag=1 (must NOT fire at 4m, MUST fire at 5m)
+      - series: 'prod_telemetry_missing_flag{tier="app",subsystem="django",signal="error",source_column="django_5xx_rate",source_mode="historical_backfill"}'
+        values: "1 1 1 1 1 1"
+
+    alert_rule_test:
+      # Warning fires at 2m (not prematurely at 1m)
+      - eval_time: 1m
+        alertname: Django5xxRatioWarningCandidate
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: Django5xxRatioWarningCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "app"
+              subsystem: "django"
+              signal: "error_ratio"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê: Django 5xx Error Ratio vượt ngưỡng cảnh báo (0.5%)"
+              description: >-
+                Tỷ lệ lỗi Django HTTP 5xx (source_mode=historical_backfill) đạt
+                1.00% (trong khoảng >0.5% đến <=2.0%).
+                Lưu ý: Đây là ứng viên bất thường thống kê theo ngưỡng hợp đồng, không có nhãn ground-truth.
+
+      # Critical fires at 4m (pending at 3m, fires after 1m); Warning must be silent at 4m
+      - eval_time: 4m
+        alertname: Django5xxRatioWarningCandidate
+        exp_alerts: []
+
+      - eval_time: 4m
+        alertname: Django5xxRatioCriticalCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "app"
+              subsystem: "django"
+              signal: "error_ratio"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê mức cao: Django 5xx Error Ratio vượt 2.0%"
+              description: >-
+                Tỷ lệ lỗi Django HTTP 5xx (source_mode=historical_backfill) đạt
+                3.00% (>2.0%).
+                Lưu ý: Đây là ứng viên bất thường thống kê theo ngưỡng hợp đồng, không có nhãn ground-truth.
+
+      # Celery Warning at 2m & Critical at 4m
+      - eval_time: 2m
+        alertname: CeleryBacklogWarningCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "worker"
+              subsystem: "celery"
+              signal: "saturation"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê: Celery Queue Depth vượt 100.000 tác vụ"
+              description: >-
+                Độ sâu hàng đợi Celery (source_mode=historical_backfill) đạt
+                120000 tác vụ (>100.000 và <=150.000).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - eval_time: 4m
+        alertname: CeleryBacklogCriticalCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "worker"
+              subsystem: "celery"
+              signal: "saturation"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê mức cao: Celery Queue Depth vượt 150.000 tác vụ"
+              description: >-
+                Độ sâu hàng đợi Celery (source_mode=historical_backfill) đạt
+                180000 tác vụ (>150.000).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      # WebSocket Warning at 2m & Critical at 4m
+      - eval_time: 2m
+        alertname: WebSocketLatencyWarningCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "app"
+              subsystem: "websocket"
+              signal: "duration"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê: WebSocket Avg Latency vượt 0.10s"
+              description: >-
+                Độ trễ trung bình WebSocket (source_mode=historical_backfill) đạt
+                0.150s (>0.10s và <=0.25s).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - eval_time: 4m
+        alertname: WebSocketLatencyCriticalCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "app"
+              subsystem: "websocket"
+              signal: "duration"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê mức cao: WebSocket Avg Latency vượt 0.25s"
+              description: >-
+                Độ trễ trung bình WebSocket (source_mode=historical_backfill) đạt
+                0.300s (>0.25s).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      # CPU Warning at 3m & Critical at 5m
+      - eval_time: 3m
+        alertname: CpuUtilizationWarningCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "infra"
+              subsystem: "compute"
+              signal: "utilization"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê: CPU Utilization vượt 50.0%"
+              description: >-
+                Mức sử dụng CPU tổng hợp (source_mode=historical_backfill) đạt
+                60.00% (>50.0% và <=80.0%).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      - eval_time: 5m
+        alertname: CpuUtilizationCriticalCandidate
+        exp_alerts:
+          - exp_labels:
+              severity: "critical"
+              ground_truth: "none"
+              classification: "statistical_anomaly_candidate"
+              tier: "infra"
+              subsystem: "compute"
+              signal: "utilization"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Ứng viên bất thường thống kê mức cao: CPU Utilization vượt 80.0%"
+              description: >-
+                Mức sử dụng CPU tổng hợp (source_mode=historical_backfill) đạt
+                88.00% (>80.0%).
+                Lưu ý: Ứng viên bất thường thống kê, không có nhãn ground-truth.
+
+      # Data quality gap: must NOT fire at 4m, MUST fire at 5m
+      - eval_time: 4m
+        alertname: Django5xxMissingDataGap
+        exp_alerts: []
+
+      - eval_time: 5m
+        alertname: Django5xxMissingDataGap
+        exp_alerts:
+          - exp_labels:
+              severity: "warning"
+              ground_truth: "none"
+              classification: "data_quality_gap"
+              tier: "app"
+              subsystem: "django"
+              signal: "error"
+              source_column: "django_5xx_rate"
+              source_mode: "historical_backfill"
+            exp_annotations:
+              summary: "Khoảng trống dữ liệu Django 5xx kéo dài liên tục >= 5 phút (không fillna(0))"
+              description: >-
+                Chuỗi django_5xx_rate (source_mode=historical_backfill) thiếu dữ liệu gốc
+                (NaN được bảo toàn làm No Data theo ADR-003) từ 5 phút liên tiếp trở lên.

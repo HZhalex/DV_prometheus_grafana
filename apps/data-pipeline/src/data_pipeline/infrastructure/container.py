@@ -12,6 +12,7 @@ from data_pipeline.adapters.parquet_repositories import (
     ParquetSilverRepository,
 )
 from data_pipeline.adapters.prometheus_http_adapter import PrometheusHttpAdapter
+from data_pipeline.adapters.promtool_docker_adapter import PromtoolDockerAdapter
 from data_pipeline.application.analyze_gold import AnalyzeGoldUseCase
 from data_pipeline.application.export_openmetrics import ExportOpenMetricsUseCase
 from data_pipeline.application.ingest_verify import IngestVerifyUseCase
@@ -45,6 +46,21 @@ class PipelinePaths:
     quarantine_dir: Path
     gold_dir: Path
     audit_dir: Path
+
+    @property
+    def openmetrics_dir(self) -> Path:
+        """Return OpenMetrics output directory under Gold."""
+        return self.gold_dir / "openmetrics"
+
+    @property
+    def prometheus_dir(self) -> Path:
+        """Return Prometheus configuration & rules directory."""
+        return self.repo_root / "infra" / "prometheus"
+
+    @property
+    def tsdb_dir(self) -> Path:
+        """Return Prometheus TSDB data directory mounted into the container."""
+        return self.prometheus_dir / "tsdb_data"
 
     @classmethod
     def from_repo_root(cls, repo_root: Path) -> PipelinePaths:
@@ -92,6 +108,7 @@ class PipelineContainer:
         self.gold = ParquetGoldRepository(paths.gold_dir, metric_cols)
         self.audit = FilesystemAuditAdapter(paths.audit_dir)
         self.prometheus = PrometheusHttpAdapter(prometheus_url)
+        self.promtool = PromtoolDockerAdapter(paths.prometheus_dir)
 
     def ingest_verify(self) -> IngestVerifyUseCase:
         """Build UC-01 ``IngestVerifyUseCase``.

@@ -98,6 +98,67 @@ def _run_data_stages(
     return scores
 
 
+def _run_prometheus_step(
+    container: PipelineContainer,
+    step: str,
+    *,
+    internal_prom_url: str,
+) -> None:
+    """Execute Dockerized ``promtool`` validation, TSDB backfill, or UC-05 reconciliation.
+
+    Args:
+        container: Wired ``PipelineContainer``.
+        step: One of ``check-rules``, ``backfill``, ``backfill-rules``, or ``reconcile``.
+        internal_prom_url: Container-network Prometheus URL used by ``backfill-rules``.
+    """
+    t0 = time.perf_counter()
+    if step == "check-rules":
+        container.promtool.check_config()
+        container.promtool.check_rules()
+        container.promtool.test_rules()
+        print(
+            f"[promtool] config + rules + promtool test rules PASSED "
+            f"({time.perf_counter() - t0:.2f}s)"
+        )
+        return
+
+    if step == "backfill":
+        summary = container.promtool.backfill_openmetrics(
+            container.paths.openmetrics_dir,
+            container.paths.tsdb_dir,
+        )
+        print(
+            f"[backfill] files={list(summary.files_loaded)} removed={summary.removed_entries} "
+            f"blocks={summary.block_dirs_created} ({time.perf_counter() - t0:.2f}s)"
+        )
+        return
+
+    if step == "backfill-rules":
+        rows = container.silver.read_validated_rows()
+        if not rows:
+            raise RuntimeError("Silver parquet is empty; run --step silver before backfill-rules.")
+        container.promtool.backfill_recording_rules(
+            container.paths.tsdb_dir,
+            start_ts_sec=rows[0].timestamp_utc_sec,
+            end_ts_sec=rows[-1].timestamp_utc_sec,
+            prometheus_url=internal_prom_url,
+        )
+        print(
+            f"[backfill-rules] materialized recording rules for "
+            f"{rows[0].timestamp_utc_sec}..{rows[-1].timestamp_utc_sec} "
+            f"({time.perf_counter() - t0:.2f}s)"
+        )
+        return
+
+    res_uc5 = container.reconcile_prometheus().execute()
+    print(
+        f"[UC-05] metrics={len(res_uc5.results)} passed={res_uc5.passed} "
+        f"({time.perf_counter() - t0:.2f}s)"
+    )
+    if not res_uc5.passed:
+        sys.exit(1)
+
+
 def main(argv: list[str] | None = None) -> None:
     """CLI entrypoint for executing Clean Architecture data-pipeline steps.
 
@@ -109,25 +170,38 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--step",
-        choices=("download", "ingest", "silver", "gold", "openmetrics", "reconcile", "all-data"),
+        choices=(
+            "download",
+            "ingest",
+            "silver",
+            "gold",
+            "openmetrics",
+            "check-rules",
+            "backfill",
+            "backfill-rules",
+            "reconcile",
+            "all-data",
+        ),
         default="all-data",
     )
     parser.add_argument("--repo-root", type=Path, default=_default_repo_root())
     parser.add_argument("--prometheus-url", type=str, default="http://localhost:9090")
+    parser.add_argument(
+        "--internal-prometheus-url",
+        type=str,
+        default="http://prometheus:9090",
+    )
     args = parser.parse_args(argv)
 
     paths = PipelinePaths.from_repo_root(args.repo_root)
     container = PipelineContainer(paths, prometheus_url=args.prometheus_url)
 
-    if args.step == "reconcile":
-        t0 = time.perf_counter()
-        res_uc5 = container.reconcile_prometheus().execute()
-        print(
-            f"[UC-05] metrics={len(res_uc5.results)} passed={res_uc5.passed} "
-            f"({time.perf_counter() - t0:.2f}s)"
+    if args.step in ("check-rules", "backfill", "backfill-rules", "reconcile"):
+        _run_prometheus_step(
+            container,
+            args.step,
+            internal_prom_url=args.internal_prometheus_url,
         )
-        if not res_uc5.passed:
-            sys.exit(1)
         return
 
     _run_data_stages(container, args.step)
