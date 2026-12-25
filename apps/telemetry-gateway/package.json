@@ -1,0 +1,11 @@
+{
+  "name": "@dv/telemetry-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NestJS Clean Architecture Live Replay Prometheus Exporter & Observability Audit API",
+  "scripts": {
+    "typecheck": "echo \"Phase 5 pending: telemetry-gateway TypeScript sources\"",
+    "test": "echo \"Phase 5 pending: telemetry-gateway tests\"",
+    "build": "echo \"Phase 5 pending: telemetry-gateway build\""
+  }
+}

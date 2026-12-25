@@ -1,0 +1,48 @@
+# Hợp đồng quy tắc phát hiện ứng viên bất thường thống kê, tương quan trễ & ngưỡng cảnh báo Prometheus.
+# Tham chiếu: ADR-005 (Statistical Anomaly Candidates — No Ground Truth).
+
+contract_version: "1.0.0"
+
+ground_truth_disclaimer: >-
+  Dataset gốc không có nhãn ground-truth sự cố. Mọi cờ phát hiện chỉ là
+  Ứng viên bất thường thống kê (Statistical Anomaly Candidate) dựa trên ngưỡng minh bạch.
+
+detectors:
+  rolling_zscore:
+    windows_minutes: [60, 1440]
+    threshold_abs: 3.0
+    min_periods: 15
+  rolling_robust_mad:
+    windows_minutes: [60, 1440]
+    scale_factor: 1.4826
+    threshold_abs: 3.5
+    min_periods: 15
+    eps: 1.0e-9
+
+cross_correlation:
+  max_lag_minutes: 15
+  pairs:
+    - ["django_rps", "cpu_utilization"]
+    - ["django_rps", "django_5xx_rate"]
+    - ["django_rps", "celery_queue_depth"]
+    - ["celery_queue_depth", "celery_failure_rate"]
+    - ["celery_queue_depth", "cpu_utilization"]
+    - ["websocket_rps", "websocket_avg_latency"]
+    - ["django_rps", "network_tx_bytes_per_sec"]
+    - ["cpu_utilization", "websocket_avg_latency"]
+
+# Ngưỡng cảnh báo căn cứ theo phân vị thực tế đo được trên dataset (p95 / p99 / max)
+alert_thresholds:
+  django_5xx_ratio_warning_pct: 0.5
+  django_5xx_ratio_critical_pct: 2.0
+  celery_queue_warning_tasks: 100000
+  celery_queue_critical_tasks: 150000
+  websocket_latency_warning_seconds: 0.10
+  websocket_latency_critical_seconds: 0.25
+  cpu_utilization_warning_pct: 50.0
+  cpu_utilization_critical_pct: 80.0
+  missing_gap_warning_minutes: 5
+
+reconciliation:
+  max_abs_diff: 1.0e-6
+  require_exact_sample_count: true

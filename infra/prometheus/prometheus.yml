@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 1m
+  external_labels:
+    project: "dv_prometheus_grafana"
+    env: "production"
+
+rule_files:
+  - "/etc/prometheus/rules/*_rules.yml"
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Optional live-replay demo exporter (ADR-002); strictly tagged source_mode="live_replay".
+  - job_name: "telemetry_live_replay"
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["telemetry-gateway:3100"]
+    metric_relabel_configs:
+      - target_label: source_mode
+        replacement: "live_replay"

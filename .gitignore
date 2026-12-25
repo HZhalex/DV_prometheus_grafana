@@ -221,3 +221,37 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node.js / TypeScript workspaces
+node_modules/
+npm-debug.log*
+dist/
+*.tsbuildinfo
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Medallion data layers (never commit raw/silver/gold/tsdb files; keep README & .gitkeep)
+data/bronze/*
+!data/bronze/.gitkeep
+data/silver/*
+!data/silver/.gitkeep
+data/quarantine/*
+!data/quarantine/.gitkeep
+data/gold/*
+!data/gold/.gitkeep
+!data/gold/openmetrics/
+data/gold/openmetrics/*
+!data/gold/openmetrics/.gitkeep
+
+# Prometheus TSDB binary blocks (reproducible from OpenMetrics via promtool)
+infra/prometheus/tsdb_data/*
+!infra/prometheus/tsdb_data/.gitkeep
+
+# Generated audit logs & large screenshots (manifest JSON stays tracked)
+outputs/audit_logs/*
+!outputs/audit_logs/.gitkeep
+outputs/snapshots/*
+!outputs/snapshots/.gitkeep

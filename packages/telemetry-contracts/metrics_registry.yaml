@@ -1,0 +1,188 @@
+# Hợp đồng chuẩn hóa 10 metric gốc & các metric dẫn xuất (Single Source of Truth).
+# Tham chiếu: ADR-002 (TSDB backfill & live replay), ADR-003 (no fillna(0)), ADR-004 (gauge, no rate()).
+
+contract_version: "1.0.0"
+
+dataset:
+  name: "Production Prometheus Telemetry Dataset"
+  repository_url: "https://github.com/ashkantaravati/Production-Prometheus-Telemetry-Dataset"
+  expected_rows: 12597
+  expected_step_seconds: 60
+  expected_actual_start_utc: "2026-05-31T00:00:00Z"
+  expected_actual_end_utc: "2026-06-08T17:56:00Z"
+  metadata_reported_start_utc: "2026-05-24T17:56:06Z"
+  has_ground_truth_labels: false
+  # 12597 * 10 = 125970 cells; minus 1654 (django_5xx_rate) + 1 (django_rps) + 1 (celery_failure_rate) = 124314
+  expected_non_null_raw_samples: 124314
+
+source_modes:
+  historical_backfill: "historical_backfill"
+  live_replay: "live_replay"
+
+raw_metrics:
+  - source_column: "django_rps"
+    prometheus_name: "prod_django_requests_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "requests/s"
+    grafana_unit: "reqps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 1
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "app", subsystem: "django", signal: "rate" }
+    help: "Aggregate Django HTTP request rate (pre-aggregated requests per second)"
+
+  - source_column: "django_5xx_rate"
+    prometheus_name: "prod_django_http_5xx_responses_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "responses/s"
+    grafana_unit: "reqps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 1654
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "app", subsystem: "django", signal: "error" }
+    help: "Aggregate Django HTTP 5xx response rate (pre-aggregated responses per second; 13.13% missing preserved as No Data)"
+
+  - source_column: "websocket_rps"
+    prometheus_name: "prod_websocket_requests_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "requests/s"
+    grafana_unit: "reqps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "app", subsystem: "websocket", signal: "rate" }
+    help: "Aggregate WebSocket request rate (pre-aggregated requests per second)"
+
+  - source_column: "websocket_avg_latency"
+    prometheus_name: "prod_websocket_avg_latency_seconds"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "seconds"
+    grafana_unit: "s"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "app", subsystem: "websocket", signal: "duration" }
+    help: "Average WebSocket request latency in seconds"
+
+  - source_column: "celery_queue_depth"
+    prometheus_name: "prod_celery_queue_depth_tasks"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "tasks"
+    grafana_unit: "short"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "worker", subsystem: "celery", signal: "saturation" }
+    help: "Aggregate Celery task queue depth (pending tasks)"
+
+  - source_column: "celery_failure_rate"
+    prometheus_name: "prod_celery_task_failures_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "failures/s"
+    grafana_unit: "reqps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 1
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "worker", subsystem: "celery", signal: "error" }
+    help: "Aggregate Celery task failure rate (pre-aggregated failures per second)"
+
+  - source_column: "cpu_utilization"
+    prometheus_name: "prod_cpu_utilization_percent"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "percent"
+    grafana_unit: "percent"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: 100.0 }
+    labels: { tier: "infra", subsystem: "compute", signal: "utilization" }
+    help: "Aggregate CPU utilization percentage (0-100 scale)"
+
+  - source_column: "memory_utilization_pct"
+    prometheus_name: "prod_memory_utilization_percent"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "percent"
+    grafana_unit: "percent"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: 100.0 }
+    labels: { tier: "infra", subsystem: "compute", signal: "utilization" }
+    help: "Aggregate memory utilization percentage (0-100 scale)"
+
+  - source_column: "network_rx_bytes_per_sec"
+    prometheus_name: "prod_network_receive_bytes_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "bytes/s"
+    grafana_unit: "Bps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "infra", subsystem: "network", signal: "throughput" }
+    help: "Aggregate network receive throughput in bytes per second"
+
+  - source_column: "network_tx_bytes_per_sec"
+    prometheus_name: "prod_network_transmit_bytes_per_second"
+    prometheus_type: "gauge"
+    allow_promql_rate: false
+    unit_raw: "bytes/s"
+    grafana_unit: "Bps"
+    null_policy: "omit_never_zero"
+    grafana_connect_nulls: false
+    expected_null_count: 0
+    physical_bounds: { min: 0.0, max: null }
+    labels: { tier: "infra", subsystem: "network", signal: "throughput" }
+    help: "Aggregate network transmit throughput in bytes per second"
+
+derived_metrics:
+  - prometheus_name: "prod_django_http_5xx_ratio:percent"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "percent"
+    help: "Django HTTP 5xx error ratio in percent computed via PromQL recording rule"
+
+  - prometheus_name: "prod_network_total:bytes_per_second"
+    prometheus_type: "gauge"
+    source_layer: "prometheus_recording_rule"
+    grafana_unit: "Bps"
+    help: "Combined network RX + TX throughput in bytes per second via PromQL recording rule"
+
+  - prometheus_name: "prod_telemetry_missing_flag"
+    prometheus_type: "gauge"
+    source_layer: "gold_openmetrics_export"
+    grafana_unit: "short"
+    help: "Binary indicator (1 = missing in raw export, 0 = observed) preserving NaN provenance without zero-imputation"
+
+  - prometheus_name: "prod_telemetry_anomaly_zscore"
+    prometheus_type: "gauge"
+    source_layer: "gold_openmetrics_export"
+    grafana_unit: "short"
+    help: "Rolling Z-score statistical anomaly indicator per metric (60-minute baseline)"
+
+  - prometheus_name: "prod_telemetry_anomaly_robust_mad_score"
+    prometheus_type: "gauge"
+    source_layer: "gold_openmetrics_export"
+    grafana_unit: "short"
+    help: "Rolling Robust MAD-Z statistical anomaly indicator per metric (outlier-resistant)"
+
+  - prometheus_name: "prod_telemetry_anomaly_candidate_flag"
+    prometheus_type: "gauge"
+    source_layer: "gold_openmetrics_export"
+    grafana_unit: "short"
+    help: "Binary indicator (1 = statistical anomaly candidate exceeding configured thresholds; NOT confirmed ground-truth incident)"

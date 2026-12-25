@@ -1,0 +1,50 @@
+# Bộ nhãn hiển thị Song ngữ kỹ thuật (tiêu đề & giải thích Tiếng Việt, tên chỉ số chuẩn quốc tế).
+# Được sử dụng thống nhất bởi apps/dashboard-builder (Grafana JSON) và apps/data-pipeline (báo cáo kiểm toán).
+
+language_mode: "bilingual_technical"
+
+tiers:
+  app: "Tầng Ứng dụng (Application — RED)"
+  worker: "Tầng Xử lý Bất đồng bộ (Worker — Celery)"
+  infra: "Tầng Hạ tầng (Infrastructure — USE)"
+
+subsystems:
+  django: "Django Web API"
+  websocket: "WebSocket Gateway"
+  celery: "Celery Worker Queue"
+  compute: "Compute (CPU & Memory)"
+  network: "Network I/O (RX / TX)"
+
+metrics:
+  django_rps: "Django RPS (req/s)"
+  django_5xx_rate: "Django HTTP 5xx Rate (err/s)"
+  websocket_rps: "WebSocket RPS (req/s)"
+  websocket_avg_latency: "WebSocket Avg Latency (s)"
+  celery_queue_depth: "Celery Queue Depth (tasks)"
+  celery_failure_rate: "Celery Failure Rate (fail/s)"
+  cpu_utilization: "CPU Utilization (%)"
+  memory_utilization_pct: "Memory Utilization (%)"
+  network_rx_bytes_per_sec: "Network RX Throughput (B/s)"
+  network_tx_bytes_per_sec: "Network TX Throughput (B/s)"
+
+dashboards:
+  executive_overview:
+    uid: "dv-01-executive-overview"
+    title: "01. Tổng quan Sức khỏe Hệ thống (RED + USE Executive Overview)"
+    description: "Toàn cảnh 8,75 ngày telemetry production (2026-05-31 → 2026-06-08 UTC) — nguồn: Production Prometheus Telemetry Dataset"
+  app_and_celery:
+    uid: "dv-02-app-celery-deepdive"
+    title: "02. Phân tích Sâu Tầng Ứng dụng & Hàng đợi (Django · WebSocket · Celery)"
+    description: "Đối chiếu Django RPS, 5xx Error Ratio (%), WebSocket Latency và nghẽn hàng đợi Celery kèm ứng viên bất thường thống kê"
+  infra_saturation:
+    uid: "dv-03-infra-saturation"
+    title: "03. Bão hòa Hạ tầng & Tương quan Đa tầng (CPU · Memory · Network)"
+    description: "Phân tích bão hòa tài nguyên CPU/RAM, băng thông mạng RX/TX và chu kỳ ngày/đêm"
+  data_quality_anomaly:
+    uid: "dv-04-data-quality-anomaly"
+    title: "04. Kiểm toán Chất lượng Dữ liệu & Ứng viên Bất thường (Data Quality & Anomaly Audit)"
+    description: "Giám sát minh bạch 13,13% khoảng trống django_5xx_rate (không fillna(0)) và điểm bất thường Rolling Z-score / Robust MAD"
+
+warnings:
+  no_ground_truth: "Lưu ý: Dataset không có nhãn sự cố ground-truth; các mốc đánh dấu là Ứng viên bất thường thống kê."
+  missing_5xx_policy: "Khoảng trống trên chuỗi Django 5xx phản ánh đúng 1.654 phút NaN gốc (13,13%) — không điền khống bằng 0."

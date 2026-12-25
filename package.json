@@ -1,0 +1,20 @@
+{
+  "name": "dv-prometheus-grafana-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Polyglot Monorepo for Cloud-Native Telemetry Visualization with Prometheus and Grafana",
+  "workspaces": [
+    "packages/*",
+    "apps/dashboard-builder",
+    "apps/telemetry-gateway"
+  ],
+  "scripts": {
+    "typecheck:ts": "npm run typecheck --workspaces --if-present",
+    "test:ts": "npm run test --workspaces --if-present",
+    "build:dashboards": "npm run build --workspace=@dv/dashboard-builder",
+    "build:gateway": "npm run build --workspace=@dv/telemetry-gateway"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
