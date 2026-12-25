@@ -2,10 +2,21 @@
   "name": "@dv/dashboard-builder",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Typed Grafana Dashboards-as-Code builder using @grafana/grafana-foundation-sdk",
   "scripts": {
-    "typecheck": "echo \"Phase 5 pending: dashboard-builder TypeScript sources\"",
-    "test": "echo \"Phase 5 pending: dashboard-builder tests\"",
-    "build": "echo \"Phase 5 pending: dashboard-builder build\""
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsx src/infrastructure/cli.ts"
+  },
+  "dependencies": {
+    "@grafana/grafana-foundation-sdk": "11.5.0-cogv0.0.x.1769699452",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
   }
 }

@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "typecheck:ts": "npm run typecheck --workspaces --if-present",
-    "test:ts": "npm run test --workspaces --if-present",
+    "test:ts": "npm run test --workspaces --if-present && npm run test:e2e --workspace=@dv/telemetry-gateway",
     "build:dashboards": "npm run build --workspace=@dv/dashboard-builder",
     "build:gateway": "npm run build --workspace=@dv/telemetry-gateway"
   },

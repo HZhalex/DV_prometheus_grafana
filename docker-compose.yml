@@ -70,6 +70,7 @@ services:
     volumes:
       - ./data/silver:/app/data/silver:ro
       - ./packages/telemetry-contracts:/app/packages/telemetry-contracts:ro
+      - ./outputs/audit_logs:/app/outputs/audit_logs:ro
     networks:
       - observability
 

@@ -60,11 +60,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: "npm"
 
-      - name: Verify npm workspaces scripts
+      - name: Install npm workspace dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck, unit & E2E tests, and builds
         run: |
           npm run typecheck:ts
           npm run test:ts
+          npm run build:dashboards
+          npm run build:gateway
+          git diff --exit-code infra/grafana/provisioning/dashboards/
 
   prometheus-config-and-rules:
     name: Docker Compose & Prometheus promtool Validation

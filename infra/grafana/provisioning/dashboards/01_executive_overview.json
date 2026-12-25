@@ -1,0 +1,1079 @@
+{
+  "timezone": "utc",
+  "editable": false,
+  "graphTooltip": 1,
+  "fiscalYearStartMonth": 0,
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "source_mode",
+        "skipUrlSync": false,
+        "multi": false,
+        "allowCustomValue": true,
+        "includeAll": false,
+        "auto": false,
+        "auto_min": "10s",
+        "auto_count": 30,
+        "label": "Nguồn chuỗi thời gian (source_mode)",
+        "description": "Tách bạch tuyệt đối dữ liệu lịch sử 2026-05-31..06-08 và chế độ phát lại demo (ADR-002)",
+        "query": "historical_backfill,live_replay",
+        "options": [
+          {
+            "text": "historical_backfill (Dữ liệu lịch sử 8,75 ngày)",
+            "value": "historical_backfill",
+            "selected": true
+          },
+          {
+            "text": "live_replay (Demo phát lại trực tiếp)",
+            "value": "live_replay",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "historical_backfill (Dữ liệu lịch sử 8,75 ngày)",
+          "value": "historical_backfill",
+          "selected": true
+        }
+      }
+    ]
+  },
+  "annotations": {},
+  "title": "01. Tổng quan Sức khỏe Hệ thống (RED + USE Executive Overview)",
+  "uid": "dv-01-executive-overview",
+  "description": "Toàn cảnh 8,75 ngày telemetry production (2026-05-31 → 2026-06-08 UTC) — nguồn: Production Prometheus Telemetry Dataset",
+  "tags": [
+    "dv-telemetry",
+    "executive",
+    "red",
+    "use"
+  ],
+  "time": {
+    "from": "2026-05-31T00:00:00Z",
+    "to": "2026-06-08T17:56:00Z"
+  },
+  "refresh": "",
+  "version": 1,
+  "links": [
+    {
+      "title": "Điều hướng 4 Dashboard Telemetry",
+      "type": "dashboards",
+      "icon": "",
+      "tooltip": "",
+      "tags": [
+        "dv-telemetry"
+      ],
+      "asDropdown": false,
+      "targetBlank": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "text",
+      "transparent": true,
+      "repeatDirection": "h",
+      "id": 1,
+      "title": "Bối cảnh Dữ liệu & Tuyên bố Khoa học",
+      "options": {
+        "mode": "markdown",
+        "content": "**Phạm vi:** `2026-05-31T00:00:00Z` → `2026-06-08T17:56:00Z` (**12.597 phút / 8,75 ngày**, bước `60s`, chế độ `$source_mode`).\n- **Minh bạch Ground-Truth (ADR-005):** Lưu ý: Dataset không có nhãn sự cố ground-truth; các mốc đánh dấu là Ứng viên bất thường thống kê.\n- **Chính sách Dữ liệu thiếu (ADR-003):** Khoảng trống trên chuỗi Django 5xx phản ánh đúng 1.654 phút NaN gốc (13,13%) — không điền khống bằng 0."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 2,
+      "panels": [],
+      "title": "1. Chỉ số Tổng hợp (KPI Snapshot — Toàn cửa sổ thời gian)",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 3,
+      "title": "Django RPS (Trung bình)",
+      "description": "Lưu lượng HTTP trung bình toàn cửa sổ (pre-aggregated gauge, req/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#0072B2"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "prod_django_requests_per_second{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Django RPS (Trung bình)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 4,
+      "title": "Django 5xx Ratio (Đỉnh)",
+      "description": "Tỷ lệ lỗi HTTP 5xx cao nhất (%) tính qua Prometheus Recording Rule",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 0.5,
+                "color": "#E69F00"
+              },
+              {
+                "value": 2,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "prod_django_http_5xx_ratio:percent{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Django 5xx Ratio (Đỉnh)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 5,
+      "title": "WebSocket Latency (Đỉnh)",
+      "description": "Độ trễ trung bình WebSocket cao nhất (giây)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 0.1,
+                "color": "#E69F00"
+              },
+              {
+                "value": 0.25,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "prod_websocket_avg_latency_seconds{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "WebSocket Latency (Đỉnh)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 6,
+      "title": "Celery Queue Depth (Đỉnh)",
+      "description": "Độ sâu hàng đợi tác vụ Celery lớn nhất (tasks)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 100000,
+                "color": "#E69F00"
+              },
+              {
+                "value": 150000,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "prod_celery_queue_depth_tasks{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Celery Queue Depth (Đỉnh)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 7,
+      "title": "CPU Utilization (Đỉnh)",
+      "description": "Mức sử dụng CPU tổng hợp cao nhất (%)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 50,
+                "color": "#E69F00"
+              },
+              {
+                "value": 80,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "max"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "prod_cpu_utilization_percent{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "CPU Utilization (Đỉnh)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 8,
+      "title": "Tỷ lệ Thiếu Django 5xx (%)",
+      "description": "Phần trăm phút thiếu dữ liệu gốc (NaN bảo toàn thành No Data theo ADR-003)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 5,
+                "color": "#E69F00"
+              },
+              {
+                "value": 10,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 4,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "value",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "values": false
+        },
+        "percentChangeColorMode": "standard",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "expr": "100 * prod_telemetry_missing_flag{source_column=\"django_5xx_rate\", source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Tỷ lệ Thiếu Django 5xx (%)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 9,
+      "panels": [],
+      "title": "2. Tầng Ứng dụng — RED (Rate · Errors · Duration — Đồng bộ Shared Crosshair)",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 10,
+      "title": "Lưu lượng Yêu cầu: Django RPS vs. WebSocket RPS",
+      "description": "So sánh cùng đơn vị req/s trên một trục (không dùng trục kép lệch tỷ lệ)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0072B2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#56B4E9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_django_requests_per_second{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Django RPS (req/s)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        },
+        {
+          "expr": "prod_websocket_requests_per_second{source_mode=\"$source_mode\"}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "WebSocket RPS (req/s)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 11,
+      "title": "Tỷ lệ Lỗi Django HTTP 5xx (%) — Khoảng trống là No Data gốc",
+      "description": "Tính bằng Recording Rule prod_django_http_5xx_ratio:percent (Connect null values = Never; ngưỡng từ anomaly_rules.yaml)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 0.5,
+                "color": "#E69F00"
+              },
+              {
+                "value": 2,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D55E00"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_django_http_5xx_ratio:percent{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Django 5xx Error Ratio (%)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 12,
+      "panels": [],
+      "title": "3. Tầng Worker & Hạ tầng — USE (Utilization · Saturation · Network Throughput)",
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 13,
+      "title": "Bão hòa Hàng đợi: Celery Queue Depth (tasks)",
+      "description": "Số tác vụ tồn đọng trong hàng đợi Celery kèm ngưỡng ứng viên bất thường 100k / 150k",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 100000,
+                "color": "#E69F00"
+              },
+              {
+                "value": 150000,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#CC79A7"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_celery_queue_depth_tasks{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Celery Queue Depth (tasks)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 14,
+      "title": "Tài nguyên Compute: CPU vs. Memory Utilization (%)",
+      "description": "Khóa thang đo 0–100% theo chuẩn Cleveland–McGill kèm ngưỡng CPU 50% / 80%",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 50,
+                "color": "#E69F00"
+              },
+              {
+                "value": 80,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E69F00"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#009E73"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_cpu_utilization_percent{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "CPU Utilization (%)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        },
+        {
+          "expr": "prod_memory_utilization_percent{source_mode=\"$source_mode\"}",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Memory Utilization (%)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 15,
+      "title": "Tổng Băng thông Mạng: Network Total (RX + TX, B/s)",
+      "description": "Tính bằng Recording Rule prod_network_total:bytes_per_second (đơn vị B/s chuẩn hóa SI)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0072B2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 18,
+        "w": 8,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_network_total:bytes_per_second{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Network Total RX+TX (B/s)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    }
+  ]
+}

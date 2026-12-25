@@ -1,0 +1,651 @@
+{
+  "timezone": "utc",
+  "editable": false,
+  "graphTooltip": 1,
+  "fiscalYearStartMonth": 0,
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "source_mode",
+        "skipUrlSync": false,
+        "multi": false,
+        "allowCustomValue": true,
+        "includeAll": false,
+        "auto": false,
+        "auto_min": "10s",
+        "auto_count": 30,
+        "label": "Nguồn chuỗi thời gian (source_mode)",
+        "description": "Tách bạch tuyệt đối dữ liệu lịch sử 2026-05-31..06-08 và chế độ phát lại demo (ADR-002)",
+        "query": "historical_backfill,live_replay",
+        "options": [
+          {
+            "text": "historical_backfill (Dữ liệu lịch sử 8,75 ngày)",
+            "value": "historical_backfill",
+            "selected": true
+          },
+          {
+            "text": "live_replay (Demo phát lại trực tiếp)",
+            "value": "live_replay",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "historical_backfill (Dữ liệu lịch sử 8,75 ngày)",
+          "value": "historical_backfill",
+          "selected": true
+        }
+      }
+    ]
+  },
+  "annotations": {},
+  "title": "04. Kiểm toán Chất lượng Dữ liệu & Ứng viên Bất thường (Data Quality & Anomaly Audit)",
+  "uid": "dv-04-data-quality-anomaly",
+  "description": "Giám sát minh bạch 13,13% khoảng trống django_5xx_rate (không fillna(0)) và điểm bất thường Rolling Z-score / Robust MAD",
+  "tags": [
+    "dv-telemetry",
+    "audit",
+    "data-quality",
+    "anomaly"
+  ],
+  "time": {
+    "from": "2026-05-31T00:00:00Z",
+    "to": "2026-06-08T17:56:00Z"
+  },
+  "refresh": "",
+  "version": 1,
+  "links": [
+    {
+      "title": "Điều hướng 4 Dashboard Telemetry",
+      "type": "dashboards",
+      "icon": "",
+      "tooltip": "",
+      "tags": [
+        "dv-telemetry"
+      ],
+      "asDropdown": false,
+      "targetBlank": false,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "text",
+      "transparent": true,
+      "repeatDirection": "h",
+      "id": 1,
+      "title": "Quy ước Kiểm toán Dữ liệu & Ứng viên Bất thường",
+      "options": {
+        "mode": "markdown",
+        "content": "### Minh bạch Dữ liệu & Phương pháp Kiểm toán (ADR-003 & ADR-005)\n- **Tuyên bố Ground-Truth:** Lưu ý: Dataset không có nhãn sự cố ground-truth; các mốc đánh dấu là Ứng viên bất thường thống kê.\n- **Chính sách Missingness:** Khoảng trống trên chuỗi Django 5xx phản ánh đúng 1.654 phút NaN gốc (13,13%) — không điền khống bằng 0.\n- **Lưu ý thống kê về MAD trên chuỗi Zero-Inflated:** Với các chuỗi phần lớn bằng `0.0` (`django_5xx_rate`, `celery_queue_depth`), cửa sổ 60 phút có `MAD = 0` sẽ kích hoạt trần Robust MAD; do đó cần đối chiếu đồng thuận cùng Rolling Z-score (`|Z| >= 3`) và ngưỡng SLO trong `anomaly_rules.yaml`."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      }
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 2,
+      "panels": [],
+      "title": "1. Kiểm toán Khoảng trống Dữ liệu Gốc (ADR-003 — Không fillna(0))",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "state-timeline",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 3,
+      "title": "Bản đồ Trạng thái Thiếu dữ liệu django_5xx_rate (18 cụm, tối đa 337 phút)",
+      "description": "Trực quan hóa nhị phân từ prod_telemetry_missing_flag: tách bạch hoàn toàn phút đo được (=0) và phút NaN gốc (=1)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "showValue": "auto",
+        "rowHeight": 0.85,
+        "mergeValues": true,
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Quan sát đủ (Observed)",
+                  "color": "#009E73",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Thiếu dữ liệu gốc (NaN → No Data)",
+                  "color": "#D55E00",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "prod_telemetry_missing_flag{source_column=\"django_5xx_rate\", source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "django_5xx_rate",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 4,
+      "title": "Tỷ lệ Thiếu dữ liệu Cuộn 1h của django_5xx_rate (%)",
+      "description": "Tính bằng Recording Rule prod_django_5xx_missing_ratio_1h:percent (100% = mất trọn 1 giờ)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 10,
+                "color": "#E69F00"
+              },
+              {
+                "value": 50,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D55E00"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 7
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_django_5xx_missing_ratio_1h:percent{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Missing Ratio 1h (%)",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 5,
+      "panels": [],
+      "title": "2. Đối chiếu Hai Bộ Phát hiện Ứng viên Bất thường Thống kê (60m Window)",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 6,
+      "title": "Rolling Z-score (60m) — Toàn bộ 10 Metric (Ngưỡng ±3)",
+      "description": "Điểm chuẩn hóa Z-score trên cửa sổ trượt 60 phút từ tầng Gold. Các đỉnh vượt ngưỡng là Ứng viên bất thường thống kê.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 3,
+                "color": "#E69F00"
+              },
+              {
+                "value": 4.5,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_telemetry_anomaly_zscore{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "{{source_column}}",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 7,
+      "title": "Rolling Robust MAD-Z (60m) — Toàn bộ 10 Metric (Ngưỡng ±3.5)",
+      "description": "Điểm Robust MAD chống nhiễu mặt nạ ngoại lai (outlier masking); cần đọc kèm Z-score đối với metric nhiều giá trị 0.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 3.5,
+                "color": "#E69F00"
+              },
+              {
+                "value": 6,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "prod_telemetry_anomaly_robust_mad_score{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "{{source_column}}",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "collapsed": false,
+      "id": 8,
+      "panels": [],
+      "title": "3. Tổng hợp Cờ Ứng viên Bất thường & Độ phủ 10 Metric theo Thời gian",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "type": "state-timeline",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 9,
+      "title": "Bản đồ Thời gian Ứng viên Bất thường Thống kê (Theo từng Metric)",
+      "description": "Cờ nhị phân từ prod_telemetry_anomaly_candidate_flag (1 = Ứng viên bất thường thống kê; dataset không có nhãn ground-truth)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 14,
+        "h": 9
+      },
+      "options": {
+        "showValue": "auto",
+        "rowHeight": 0.85,
+        "mergeValues": true,
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        },
+        "perPage": 20
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Bình thường",
+                  "color": "#6C757D",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Ứng viên bất thường thống kê",
+                  "color": "#E69F00",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "prod_telemetry_anomaly_candidate_flag{source_mode=\"$source_mode\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "{{source_column}}",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "id": 10,
+      "title": "Số lượng Metric Gốc Bị Thiếu Tại Mỗi Phút (0–10)",
+      "description": "Tổng hợp sum(prod_telemetry_missing_flag) phản ánh tức thời số chuỗi đang ở trạng thái NaN",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-main"
+      },
+      "interval": "1m",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 10,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "#009E73"
+              },
+              {
+                "value": 1,
+                "color": "#E69F00"
+              },
+              {
+                "value": 3,
+                "color": "#D55E00"
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#D55E00"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 22,
+        "w": 10,
+        "h": 9
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(prod_telemetry_missing_flag{source_mode=\"$source_mode\"})",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-main"
+          },
+          "legendFormat": "Số metric thiếu / phút",
+          "interval": "1m",
+          "range": true,
+          "instant": false
+        }
+      ]
+    }
+  ]
+}
