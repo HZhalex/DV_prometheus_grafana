@@ -1,0 +1,94 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "project": "dv_prometheus_grafana",
+  "contract_version": "1.0.0",
+  "generated_at_utc": "2026-12-25T11:40:18Z",
+  "git_commit": "b97ee93e1caf51d335781f17fe6de5bde959ff7c",
+  "dataset": {
+    "name": "Production Prometheus Telemetry Dataset",
+    "repository_url": "https://github.com/ashkantaravati/Production-Prometheus-Telemetry-Dataset",
+    "expected_rows": 12597,
+    "expected_step_seconds": 60,
+    "actual_start_utc": "2026-05-31T00:00:00Z",
+    "actual_end_utc": "2026-06-08T17:56:00Z",
+    "has_ground_truth_labels": false,
+    "expected_non_null_raw_samples": 124314
+  },
+  "medallion_layers": {
+    "bronze": {
+      "file_count": 13,
+      "files_sha256": {
+        "merged/dataset.parquet": "9591d3d6df60f15a1fde72223ed60701c08e3a586ce892a3643ac88fedc534ea",
+        "merged/feature_quality.csv": "1f970616bbd87306191f0454d72160f6414668f18bd37300484bc682497dc2ee",
+        "merged/metadata.json": "6cc16538545bfdc244a55ac661825bc53b835c0dbf6623acc99f8c832eb75040",
+        "raw/celery_failure_rate.parquet": "857346b96486f827988195ebc2043b43b68f5ad260a9b8977c4e59aa0c4dc5aa",
+        "raw/celery_queue_depth.parquet": "000c224108f52edabc31b101cf8858c0f27501299a2fb0aae4b5e5488b7e2b8e",
+        "raw/cpu_utilization.parquet": "fd8e298dcaa92d59d71e65e04783adc0098b3bf6990fb6f34ff803f0b06b59d8",
+        "raw/django_5xx_rate.parquet": "6be62797aa5d23b442268978bf3180863c9f3389ab9b2a239f00b6bf0e83b610",
+        "raw/django_rps.parquet": "f56facd7836998fec76620b9fd7c13ae1ed100d6ebbb3d6f53bf5ff05055efbc",
+        "raw/memory_utilization_pct.parquet": "4b4a30e119c93c6949a4eadd6884fa4170bf18bd5cbcd1c3be9bcd3cbd17ece6",
+        "raw/network_rx_bytes_per_sec.parquet": "ab95302f9494c9712565b0c40ce89ed74777f0d18a5fb00384f5648f792e1a3a",
+        "raw/network_tx_bytes_per_sec.parquet": "0c59321afaee8d9d2c431f6aff7e62ec054626e070f902b105adcf6c5f5eb5fd",
+        "raw/websocket_avg_latency.parquet": "aeab0329b6ad63695d3ab690ae59637f6b93a5ca63542adda896fff499912eb6",
+        "raw/websocket_rps.parquet": "999a309e70037e8f427e5b07dc79dc7968cd934d35fe68d66b031d969899d95f"
+      }
+    },
+    "silver": {
+      "present": true,
+      "rows": 12597,
+      "columns": 12,
+      "total_null_cells": 1656,
+      "null_counts_by_metric": {
+        "django_rps": 1,
+        "django_5xx_rate": 1654,
+        "websocket_rps": 0,
+        "websocket_avg_latency": 0,
+        "celery_queue_depth": 0,
+        "celery_failure_rate": 1,
+        "cpu_utilization": 0,
+        "memory_utilization_pct": 0,
+        "network_rx_bytes_per_sec": 0,
+        "network_tx_bytes_per_sec": 0
+      },
+      "sha256": "d34c1b0a0c1f49c0046c8b0aa8518e18eb6149426cfb1ad57dc4867be8899290"
+    },
+    "quarantine": {
+      "violations": 0
+    },
+    "gold": {
+      "anomaly_candidates_rows": 12824,
+      "cross_correlation_pairs": 8,
+      "openmetrics_raw_samples": 124314,
+      "openmetrics_raw_sha256": "d12ae17d17243b9e2399ed2809faf2f7b2d4c9d21179b9d71e996805c6573fa3",
+      "openmetrics_derived_samples": 500064,
+      "openmetrics_derived_sha256": "38169f67ffc81ca6a06baa981c0dd71bcab94ac33710fe1e702941345059e45f"
+    },
+    "prometheus_reconciliation": {
+      "report_present": true,
+      "passed": true,
+      "report_sha256": "842ee2d3e28a1d8395429bdb16e656492d921c3b988887af04fcbda5bdc8731d"
+    }
+  },
+  "artifacts_sha256": {
+    "telemetry_contracts": {
+      "anomaly_rules.yaml": "bbd93df186d9832b74f9250aa1953fe499aa612d4d783b16eb0e8d6f5213ea39",
+      "labels_vi.yaml": "ed06c1b561fa5bd75b0a086ec6183789aeaa113f83ade5dd20c0888ffda273e6",
+      "metrics_registry.yaml": "5b9189da0add82b0510db4ca0a2329021eecbe95768b29feab65f5c8b898f23d",
+      "package.json": "935ed3cdebccff69638dc097fa7c4688a0a41f1bff23fdb0675ef1b6873eb701",
+      "schemas/anomaly_rules.schema.json": "70bf8ee633812d2fe9326adeda5a3fa9446af84885871ed5e4d72ca16e28edab",
+      "schemas/metrics_registry.schema.json": "1c0aa081f1cb5b933aa149917536821f2ece3f03c3d01c74de4376b41f4b07eb"
+    },
+    "prometheus_config_and_rules": {
+      "prometheus.yml": "54da1858cf81e177ba8389ebbf25f9ba4fc3e973396fab58c930370d7f25e3c6",
+      "rules/alerting_rules.yml": "e4c822515a6e67ded77c52e02ba5762f881a8f38bb2857d1bce6b5b74f9d415a",
+      "rules/recording_rules.yml": "e2ac33d117fa403e05676ae37c56a3ae3cac2bd53540acbe577e763422960d65",
+      "rules/rules_test.yml": "d551fa5f6ab9c15c7d06a8e5f79fb3b6547146c296cc9208905b78cfcd1d051c"
+    },
+    "grafana_dashboards": {
+      "01_executive_overview.json": "6242b8a74f35777f3122dd11a081a64b7f321ea5ba177e61651766018de5fdb8",
+      "02_app_celery_deepdive.json": "8ad2b4af3d914deaf41d0b03fba91eda96f5f49c0ed6acad86277fe10d28ec7f",
+      "03_infra_saturation.json": "a43612f72ac1bd531afe569622aaaf57dbb0188989d848097f71fd0896fb9093",
+      "04_data_quality_anomaly.json": "b29982f58956251650b774f461839af080d89053cb5d3a3afcd173cafef986b1"
+    }
+  }
+}

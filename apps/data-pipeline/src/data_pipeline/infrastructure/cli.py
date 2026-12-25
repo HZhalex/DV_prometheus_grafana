@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 
 from data_pipeline.adapters.bronze_parquet_adapter import download_bronze_dataset
+from data_pipeline.adapters.grafana_audit_adapter import run_live_grafana_audit
+from data_pipeline.adapters.manifest_adapter import write_dataset_manifest
 from data_pipeline.domain.entities import EnrichedMetricScores
 from data_pipeline.infrastructure.container import PipelineContainer, PipelinePaths
 
@@ -180,12 +182,15 @@ def main(argv: list[str] | None = None) -> None:
             "backfill",
             "backfill-rules",
             "reconcile",
+            "audit-grafana",
+            "manifest",
             "all-data",
         ),
         default="all-data",
     )
     parser.add_argument("--repo-root", type=Path, default=_default_repo_root())
     parser.add_argument("--prometheus-url", type=str, default="http://localhost:9090")
+    parser.add_argument("--grafana-url", type=str, default="http://localhost:3000")
     parser.add_argument(
         "--internal-prometheus-url",
         type=str,
@@ -195,6 +200,23 @@ def main(argv: list[str] | None = None) -> None:
 
     paths = PipelinePaths.from_repo_root(args.repo_root)
     container = PipelineContainer(paths, prometheus_url=args.prometheus_url)
+
+    if args.step == "audit-grafana":
+        t0 = time.perf_counter()
+        res_g = run_live_grafana_audit(args.grafana_url, container.contract, paths.audit_dir)
+        print(
+            f"[audit-grafana] dashboards={len(res_g.dashboards_checked)} "
+            f"queries={len(res_g.queries)} passed={res_g.passed} ({time.perf_counter() - t0:.2f}s)"
+        )
+        if not res_g.passed:
+            sys.exit(1)
+        return
+
+    if args.step == "manifest":
+        t0 = time.perf_counter()
+        out = write_dataset_manifest(paths.repo_root, container.contract)
+        print(f"[manifest] wrote {out} ({time.perf_counter() - t0:.2f}s)")
+        return
 
     if args.step in ("check-rules", "backfill", "backfill-rules", "reconcile"):
         _run_prometheus_step(
