@@ -27,6 +27,13 @@ FORBIDDEN_DOMAIN_IMPORTS = {
     "data_pipeline.application",
 }
 FORBIDDEN_APPLICATION_IMPORTS = {
+    "pandas",
+    "pyarrow",
+    "requests",
+    "docker",
+    "subprocess",
+    "yaml",
+    "jsonschema",
     "data_pipeline.adapters",
     "data_pipeline.infrastructure",
 }

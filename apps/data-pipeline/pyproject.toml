@@ -31,6 +31,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "contract: JSON Schema and shared telemetry contract invariant tests",
@@ -79,4 +80,4 @@ max-branches = 10
 max-statements = 45
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*.py" = ["D100", "D103", "ANN", "PLR2004"]
+"tests/**/*.py" = ["D100", "D102", "D103", "D107", "ANN", "PLR2004"]
